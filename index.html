@@ -300,9 +300,9 @@ main{width:calc(100% - 24px);gap:12px}.t{border-radius:28px;padding:22px}.t-intr
 <script>
 (function(){'use strict';
 var EMAIL='raisulislamlikhon12@gmail.com';
-// Free form-to-email service. The first message sent through the live site
-// triggers a one-time "Activate form" email from FormSubmit: click it once.
-var FORM_ENDPOINT='https://formsubmit.co/ajax/'+EMAIL;
+// The form goes to the owner's own Google Apps Script (tools/contact-form.gs),
+// which content blockers leave alone. FormSubmit is the second try.
+var FORM_URL='https://script.google.com/macros/s/AKfycbwA5mKuxAggrBaFxOXBo7OzRGdUjMSDfu9xJQDH62kxMoT00g55pEruq5q8QamNM9rD/exec',FORMSUBMIT='https://formsubmit.co/ajax/'+EMAIL;
 var CASES=JSON.parse(document.getElementById('cases').textContent);
 var root=document.documentElement,$=function(s,c){return (c||document).querySelector(s)},$$=function(s,c){return [].slice.call((c||document).querySelectorAll(s))};
 var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
@@ -353,7 +353,7 @@ $('#copy-mail').addEventListener('click',function(){
 function clock(){try{$('#dhaka-time').textContent=new Intl.DateTimeFormat('en-GB',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:'Asia/Dhaka'}).format(new Date())}catch(e){}}
 clock();setInterval(clock,30000);
 
-/* contact form (FormSubmit to Gmail) with a mailto fallback */
+/* contact form: Apps Script, then FormSubmit, then a mailto fallback */
 var form=$('#contact-form'),box=$('#form-msg'),btn=$('#f-submit'),lbl=$('.lbl',btn),success=$('#form-success'),count=$('#f-count');
 var F={name:$('#f-name'),email:$('#f-email'),message:$('#f-msg')};
 var RULES={name:function(v){return v.length>=2||'Please tell me your name.'},
@@ -380,14 +380,23 @@ form.addEventListener('submit',function(e){e.preventDefault();box.hidden=true;
   var ok=['name','email','message'].map(check).every(Boolean);
   if(!ok){var bad=form.querySelector('[aria-invalid="true"]');if(bad)bad.focus();return}
   btn.disabled=true;lbl.textContent='Sending…';
-  var ctrl='AbortController' in window?new AbortController():null,timer=setTimeout(function(){if(ctrl)ctrl.abort()},15000);
-  fetch(FORM_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
-    body:JSON.stringify({name:d.name,email:d.email,project:d.project,message:d.message,
-      _subject:'New project inquiry from '+d.name+' (portfolio)',_replyto:d.email,_template:'table',_captcha:'false'}),
-    signal:ctrl?ctrl.signal:undefined})
-  .then(function(res){return res.json().catch(function(){return {}}).then(function(j){if(res.ok&&String(j.success)==='true')done(d.name);else fail(d,j&&j.message)})})
-  .catch(function(){fail(d)})
-  .then(function(){clearTimeout(timer);btn.disabled=false;lbl.textContent='Send message'})});
+  var data={name:d.name,email:d.email,project:d.project,message:d.message};
+  // text/plain keeps the request "simple": Apps Script does not answer a CORS preflight
+  var tries=[];
+  if(FORM_URL)tries.push([FORM_URL,{'Content-Type':'text/plain;charset=utf-8'},data]);
+  tries.push([FORMSUBMIT,{'Content-Type':'application/json',Accept:'application/json'},
+    {name:d.name,email:d.email,project:d.project,message:d.message,
+      _subject:'New project inquiry from '+d.name+' (portfolio)',_replyto:d.email,_template:'table',_captcha:'false'}]);
+  var serverMsg='';
+  function attempt(i){
+    if(i>=tries.length){fail(d,serverMsg);return Promise.resolve()}
+    var t=tries[i],ctrl='AbortController' in window?new AbortController():null,timer=setTimeout(function(){if(ctrl)ctrl.abort()},15000);
+    return fetch(t[0],{method:'POST',headers:t[1],body:JSON.stringify(t[2]),signal:ctrl?ctrl.signal:undefined})
+      .then(function(res){return res.json().catch(function(){return {}}).then(function(j){
+        clearTimeout(timer);if(res.ok&&String(j.success)==='true'){done(d.name);return}
+        if(j&&j.message)serverMsg=j.message;return attempt(i+1)})},
+      function(){clearTimeout(timer);return attempt(i+1)})}
+  attempt(0).catch(function(){fail(d)}).then(function(){btn.disabled=false;lbl.textContent='Send message'})});
 $('#send-another').addEventListener('click',function(){success.hidden=true;form.hidden=false;F.name.focus()});
 $$('[data-quote]').forEach(function(a){a.addEventListener('click',function(){
   var r=form.querySelector('input[name="project"][value="'+a.dataset.quote+'"]');if(r)r.checked=true;
