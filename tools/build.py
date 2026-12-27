@@ -44,7 +44,7 @@ PLAY = "https://play.google.com/store/apps/details?id=com.om.diucampusschedule"
 DESCRIPTION = ("I'm Likhon, a software engineering student from Bangladesh who builds Flutter apps, native Android apps, "
                "web tools, browser extensions and Python automations. Fast, lightweight and privacy-first.")
 
-STATS = [("19", "", "Public repositories on GitHub"), ("3", "langs", "Dart, Kotlin and Python do most of my work"),
+STATS = [("15", "", "Public repositories on GitHub"), ("3", "langs", "Dart, Kotlin and Python do most of my work"),
          ("5", "+ yrs", "Tinkering with Android, from modding to shipping"), ("0", "", "Trackers in anything I build")]
 
 ABOUT = [
@@ -218,16 +218,16 @@ PROJECTS = [
                      "GPLv3, with attribution to uBlock Origin and its contributors retained."],
          stack=["JavaScript", "Manifest V3", "uBO Lite", "Material 3"],
          links=[("Source code", GH + "T-Block-Origin", "github")]),
-    dict(id="maker", icon="site", cat="web", title="Portfolio Maker", kicker="Template · Web", tags="HTML · CSS · JavaScript",
-         short="A developer portfolio template with zero dependencies and no build step.",
-         tagline="A portfolio template with no build step at all.",
-         overview="Portfolio Maker is a portfolio template for developers and designers. Everything is plain HTML, CSS and vanilla JavaScript: no frameworks, no build step, and free to host on GitHub Pages, Vercel or Netlify.",
-         highlights=["Dark and light mode, saved in local storage.",
-                     "Live GitHub feed with profile stats, followers and public repositories.",
-                     "Project showcase with dynamic filters and quick-view modals.",
-                     "Command palette on Ctrl/Cmd + K, plus a printable résumé viewer.",
-                     "Documented in English and Bangla with a one-click deployment guide."],
-         stack=["HTML", "CSS", "JavaScript", "GitHub Pages"],
+    dict(id="maker", icon="site", cat="web", title="Portfolio Maker", kicker="Generator · Web", tags="Python · HTML · SVG",
+         short="Makes a portfolio website and a matching GitHub README from one content file.",
+         tagline="One content file in, a website and a GitHub README out.",
+         overview="Portfolio Maker builds the two pages a developer needs most: a portfolio website and a GitHub profile README in the same design. You fill in one content file, or hand the repo to a coding agent with the included instructions, and it does the rest. This website uses the same design.",
+         highlights=["Website in a single self-contained HTML file, with case studies, filters, dark mode and a contact form.",
+                     "Animated README banner and project cards that follow the reader's light or dark theme.",
+                     "Step-by-step guides for people, and an AGENTS.md for coding agents.",
+                     "All colours in one theme file, for both light and dark.",
+                     "A checker that finds missing fields, dead links, weak contrast and leftover sample text."],
+         stack=["Python", "HTML", "CSS", "JavaScript", "SVG", "GitHub Actions"],
          links=[("View live demo", "https://likhsout.github.io/Portfolio-Maker/", "external"), ("Source code", GH + "Portfolio-Maker", "github")]),
 ]
 
