@@ -8,6 +8,7 @@ data below and run it again. Fonts, the portrait and the two app icons are read
 from tools/assets and embedded, so the page makes no network requests of its own.
 """
 import base64
+import math
 import html
 import json
 import os
@@ -277,13 +278,32 @@ def spark(cls):
     return f'<svg class="spark {cls}" aria-hidden="true"><use href="#spark"/></svg>'
 
 
+def _frame(t, n=96):
+    """The frame outline at time t (0 to 1). Two waves around a circle, a 4-lobed and an 8-lobed one, swell and
+    fade smoothly, so the outline flows from clover to flower to circle to rounded square and back without stopping."""
+    a4 = .085 * math.cos(2 * math.pi * t)
+    a8 = .045 * math.sin(4 * math.pi * t)
+    pts = []
+    for k in range(n):
+        th = 2 * math.pi * k / n
+        r = 40 * (1 + a4 * math.cos(4 * th) + a8 * math.cos(8 * th))
+        pts.append(f"{r * math.sin(th):.1f} {-r * math.cos(th):.1f}")
+    return "M" + "L".join(pts) + "Z"
+
+
+FRAME_STEPS = 36
+
+
 def avatar():
-    """The portrait fills the scalloped shape exactly. The shape and its rim turn together; the photo stays upright."""
+    """The portrait sits in a frame that keeps changing shape. A gold layer and a plum layer share that shape and
+    rock gently behind the photo, which stays upright. The outline is written once and reused for all three."""
+    frames = [_frame(k / FRAME_STEPS) for k in range(FRAME_STEPS)]
+    morph = f'<animate attributeName="d" dur="20s" repeatCount="indefinite" values="{";".join(frames + frames[:1])}"/>'
     return ('<div class="avatar"><svg class="ph" viewBox="-53 -53 106 106" role="img" aria-label="Portrait of Raisul Islam Likhon">'
-            f'<defs><mask id="ckm" maskUnits="userSpaceOnUse" x="-53" y="-53" width="106" height="106"><g fill="#fff" stroke="#fff">{COOKIE}</g></mask></defs>'
-            f'<g class="spin"><g transform="scale(1.07)" fill="currentColor" stroke="currentColor">{COOKIE}</g>'
-            f'<g mask="url(#ckm)"><image class="unspin" href="{data_uri("portrait.webp", "image/webp")}" x="-48" y="-48" width="96" height="96" '
-            'preserveAspectRatio="xMidYMid slice"/></g></g></svg></div>')
+            f'<defs><path id="frp" d="{frames[0]}">{morph}</path><clipPath id="ckm"><use href="#frp"/></clipPath></defs>'
+            '<g class="fr-plum"><use href="#frp" transform="scale(1.1)"/></g><g class="fr-gold"><use href="#frp" transform="scale(1.1)"/></g>'
+            f'<g clip-path="url(#ckm)"><image href="{data_uri("portrait.webp", "image/webp")}" x="-46" y="-46" width="92" height="92" '
+            'preserveAspectRatio="xMidYMid slice"/></g></svg></div>')
 
 
 def badge(icon):
@@ -446,7 +466,7 @@ input,textarea{font:inherit;color:inherit}
 
 /* navigation rail (a bottom bar on phones) */
 .rail{position:fixed;inset:0 auto 0 0;width:96px;z-index:20;display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 0;background:var(--rose-bg)}
-.logo{width:56px;height:56px;position:relative;display:grid;place-items:center;color:var(--primary);margin-bottom:18px}
+.logo{width:74px;height:74px;position:relative;display:grid;place-items:center;color:var(--primary);margin-bottom:18px}
 .logo .cookie{position:absolute;inset:0;width:100%;height:100%}.logo b{position:relative;color:var(--on-primary);font-weight:800;font-size:1.3rem}
 .rail a.n{display:flex;flex-direction:column;align-items:center;gap:4px;width:80px;padding:6px 0;font-size:.76rem;font-weight:600;color:var(--muted)}
 .rail a.n span{display:grid;place-items:center;width:58px;height:34px;border-radius:999px;transition:background .25s,width .25s}
@@ -485,7 +505,10 @@ main{width:min(1260px,100% - 32px);margin:16px auto 40px;display:grid;grid-templ
 .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
 .t-intro .k1{width:26px;height:26px;right:9%;top:12%;color:var(--hero-shape)}.t-intro .k2{width:18px;height:18px;right:16%;top:24%;color:var(--hero-pill);animation-delay:1.2s}
 .t-photo{grid-column:span 5;background:var(--crim-bg);box-shadow:var(--hi),var(--e1);display:grid;place-items:center;min-height:280px;padding:10px}
-.t-photo .avatar{width:min(100%,300px);color:var(--gold)}
+.t-photo .avatar{width:min(100%,300px)}.avatar .ph{overflow:visible}.logo .cookie{overflow:visible}
+/* the signature is a mask, so it takes the theme's colour */
+.logo .sig{position:relative;width:54px;aspect-ratio:240/127;background:var(--on-primary);--sig:url(@@SIG@@);-webkit-mask:var(--sig) center/contain no-repeat;mask:var(--sig) center/contain no-repeat}.fr-main{fill:var(--primary)}
+.fr-gold{fill:var(--gold)}.fr-plum{fill:var(--plum-bg);opacity:.6;transform:rotate(12deg)}.fr-gold{transform:rotate(-7deg)}
 .t-photo .pill{position:absolute;left:8%;top:10%;width:92px;height:40px;border-radius:20px;background:var(--crim-sub)}
 .t-photo .blob{position:absolute;right:8%;bottom:9%;width:58px;height:58px;border-radius:50%;background:var(--plum-bg)}
 .t-avail{grid-column:span 3;background:var(--gold);color:var(--on-gold);box-shadow:var(--hi),var(--e1);display:flex;flex-direction:column;justify-content:space-between;gap:14px}
@@ -614,6 +637,8 @@ dialog::backdrop{background:var(--scrim);backdrop-filter:blur(6px)}
 @keyframes twinkle{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(.55) rotate(45deg)}}
 @keyframes rise{from{opacity:0;transform:translateY(26px) scale(.96)}}
 @media (prefers-reduced-motion:no-preference){
+.fr-gold{animation:rock 11s cubic-bezier(.45,0,.55,1) infinite alternate}.fr-plum{animation:rock2 13s cubic-bezier(.45,0,.55,1) infinite alternate}
+@keyframes rock{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}@keyframes rock2{from{transform:rotate(14deg)}to{transform:rotate(-6deg)}}
 .spin{animation:spin 24s linear infinite}.unspin{animation:spin 24s linear infinite reverse}.slow{animation:spin 60s linear infinite}
 .float{animation:float 5s ease-in-out infinite}.pop{animation:pop 3.2s cubic-bezier(.34,1.56,.64,1) infinite}
 .morph{animation:morph 7s ease-in-out infinite}.spark{animation:twinkle 2.8s ease-in-out infinite}
@@ -751,6 +776,8 @@ $('#send-another').addEventListener('click',function(){success.hidden=true;form.
 $$('[data-quote]').forEach(function(a){a.addEventListener('click',function(){
   var r=form.querySelector('input[name="project"][value="'+a.dataset.quote+'"]');if(r)r.checked=true;
   if(success.hidden===false){success.hidden=true;form.hidden=false}})});
+/* the frame's shape change is SVG animation: stop it for people who ask for less motion */
+if(matchMedia('(prefers-reduced-motion:reduce)').matches){var ph=$('.avatar .ph');if(ph&&ph.pauseAnimations)ph.pauseAnimations()}
 window.__pfOK=true;
 })();
 """
@@ -759,7 +786,7 @@ window.__pfOK=true;
 def page():
     nav = [("home", "Home", "#top"), ("grid", "Work", "#work"), ("user", "About", "#about"), ("tool", "Services", "#services"), ("send", "Contact", "#contact")]
     css = (CSS.replace("@@FONT@@", data_uri("GoogleSansFlex-subset.woff2", "font/woff2"))
-           .replace("@@OUTFIT@@", data_uri("Outfit-subset.woff2", "font/woff2")).replace("@@LIGHT@@", LIGHT).replace("@@DARK@@", DARK))
+           .replace("@@OUTFIT@@", data_uri("Outfit-subset.woff2", "font/woff2")).replace("@@SIG@@", data_uri("signature.png", "image/png")).replace("@@LIGHT@@", LIGHT).replace("@@DARK@@", DARK))
     title = f"{NAME} · Developer & Automation Builder"
     favicon = ("data:image/svg+xml," + "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Cg fill='%23A8243B' stroke='%23A8243B'%3E"
                "%3Ccircle r='40'/%3E%3Ccircle r='40' fill='none' stroke-width='16' stroke-dasharray='0 20.944' stroke-linecap='round'/%3E%3C/g%3E"
@@ -800,7 +827,7 @@ def page():
 <body>
 {sprite()}
 <a class="skip" href="#work">Skip to projects</a>
-<aside class="rail" aria-label="Sections"><a class="logo" href="#top" aria-label="Back to top">{cookie("spin")}<b>L</b></a>
+<aside class="rail" aria-label="Sections"><a class="logo" href="#top" aria-label="Likhon: back to top"><svg class="cookie" viewBox="-45 -45 90 90" aria-hidden="true"><g class="fr-gold"><use href="#frp" transform="scale(1.1)"/></g><use class="fr-main" href="#frp"/></svg><span class="sig"></span></a>
 {"".join(f'<a class="n" href="{h}"><span>{ic(icn)}</span>{l}</a>' for icn, l, h in nav)}{RAILTOG}{TOGGLE}{RAILPEEK}</aside>
 <main id="top">
 <div class="t t-intro">{spark("k1")}{spark("k2")}<span class="place">{ic("pin")}{PLACE}</span><h1>Raisul Islam<br>Likhon</h1>
