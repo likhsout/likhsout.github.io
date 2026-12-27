@@ -404,6 +404,7 @@ def noscript():
     return f'<noscript><ul class="t nolist">{items}</ul></noscript>'
 
 
+RAILPEEK = f'<button class="rpeek" type="button" aria-label="Show the navigation">{ic("chev")}</button>'
 RAILTOG = (f'<button class="rtog" type="button" aria-expanded="true" aria-label="Hide the navigation">'
            f'{ic("rail-hide", "i hide")}{ic("rail-show", "i show")}</button>')
 TOGGLE = f'<button class="tgl" type="button" aria-label="Switch light and dark theme">{ic("sun", "i sun")}{ic("moon", "i moon")}</button>'
@@ -454,6 +455,14 @@ input,textarea{font:inherit;color:inherit}
 /* hide the rail; while hidden it slides back out when the pointer reaches the left edge */
 .rtog{margin-top:auto;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--muted);transition:background .25s,color .25s}
 .rtog:hover{background:var(--pc);color:var(--on-pc)}.rtog .show{display:none}
+/* the tab that brings a hidden rail back: big enough to tap */
+.rpeek{display:none;position:absolute;left:100%;top:50%;width:30px;height:96px;margin-top:-48px;place-items:center;border-radius:0 18px 18px 0;
+  background:var(--primary);color:var(--on-primary);box-shadow:var(--e1);transition:width .25s,opacity .45s ease,transform .6s cubic-bezier(.34,1.45,.64,1)}
+.rpeek::before{content:"";position:absolute;inset:-14px -14px -14px 0}.rpeek .i{width:20px;height:20px;transition:transform .3s}
+.rpeek:hover{width:36px}
+/* out of the way while the page is scrolling */
+.scrolling .rail:not(.peek) .rpeek{opacity:0;transform:translateX(-100%);pointer-events:none;transition:width .25s,opacity .3s ease,transform .4s cubic-bezier(.3,0,.8,.15)}
+@media (pointer:coarse){.rpeek{width:40px;height:120px;margin-top:-60px;border-radius:0 22px 22px 0}.rpeek .i{width:26px;height:26px}}
 @media (min-width:701px){
 body{transition:padding-left .35s cubic-bezier(.2,0,0,1)}.rail{transition:transform .35s cubic-bezier(.2,0,0,1) .18s,box-shadow .35s}
 .rail-off body{padding-left:0}.rail-off .skip{left:16px}
@@ -461,9 +470,9 @@ body{transition:padding-left .35s cubic-bezier(.2,0,0,1)}.rail{transition:transf
 .rail-off .rail:hover,.rail-off .rail:focus-within{transform:none;transition-delay:0s;box-shadow:8px 0 32px rgba(0,0,0,.18)}
 .rail-off .rail.shut{transform:translateX(-100%);box-shadow:none}
 .rail-off .rail::before{content:"";position:absolute;inset:0 -16px 0 100%}
-.rail-off .rail::after{content:"";position:absolute;left:100%;top:50%;width:14px;height:72px;margin-top:-36px;border-radius:0 14px 14px 0;
-  background:linear-gradient(var(--muted),var(--muted)) center/3px 26px no-repeat var(--rose-bg);box-shadow:2px 0 8px rgba(0,0,0,.12);transition:opacity .2s}
-.rail-off .rail:hover::after,.rail-off .rail:focus-within::after{opacity:0}
+.rail-off .rpeek{display:grid}
+.rail-off .rail.peek{transform:none;transition-delay:0s;box-shadow:8px 0 32px rgba(0,0,0,.18)}
+.rail-off .rail.peek .rpeek .i{transform:rotate(180deg)}
 .rail-off .rtog .hide{display:none}.rail-off .rtog .show{display:block}}
 
 /* tiles */
@@ -553,6 +562,7 @@ main{width:min(1260px,100% - 32px);margin:16px auto 40px;display:grid;grid-templ
 .t-contact p{color:var(--crim-sub);font-size:1.04rem;margin:14px 0 22px}
 .mailrow{display:flex;align-items:center;gap:10px;margin-bottom:18px}
 .mail{font-weight:700;font-size:clamp(.95rem,1.5vw,1.15rem);border-bottom:2px solid var(--gold);word-break:break-all}
+@media (min-width:901px) and (max-width:1120px){.mail{font-size:.8rem}}
 .copy{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--crim-chip)}.copy .i{width:18px;height:18px}
 .cbtns{display:flex;flex-wrap:wrap;gap:10px}.cbtns .btn{height:46px;padding:0 20px}
 .meta{display:grid;gap:10px;margin-top:24px;color:var(--crim-sub);font-size:.96rem}.meta li{display:flex;gap:10px;align-items:center}.meta b{color:#fff}
@@ -613,7 +623,7 @@ dialog::backdrop{background:var(--scrim);backdrop-filter:blur(6px)}
 dialog[open]{animation:rise .35s cubic-bezier(.2,.9,.3,1.15)}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-@media (max-width:1000px){.t-intro,.t-photo{grid-column:1/-1}.t-avail{grid-column:span 7}.t-loc{grid-column:span 5}.stat{grid-column:span 6}
+@media (max-width:900px){.t-intro,.t-photo{grid-column:1/-1}.t-avail{grid-column:span 7}.t-loc{grid-column:span 5}.stat{grid-column:span 6}
 .fcard:first-child,.fcard:last-child,.t-about,.t-rules,.t-contact,.t-form{grid-column:1/-1}.pcard,.svc,.svc:nth-child(n+4),.step{grid-column:span 6}}
 @media (max-width:700px){body{padding-left:0;padding-bottom:84px}.skip{left:12px}
 .rail{inset:auto 0 0 0;width:auto;height:76px;flex-direction:row;justify-content:space-around;padding:6px 4px;box-shadow:0 -1px 0 var(--outline)}
@@ -645,8 +655,13 @@ function railState(){var off=root.classList.contains('rail-off');rtog.setAttribu
   rtog.setAttribute('aria-label',off?'Keep the navigation open':'Hide the navigation');rtog.title=off?'Keep open':'Hide'}
 rtog.addEventListener('click',function(e){var off=root.classList.toggle('rail-off');
   try{localStorage.setItem('pf-rail',off?'off':'on')}catch(x){}railState();
-  if(off&&e.detail>0){rail.classList.add('shut');rtog.blur()}});
+  rail.classList.remove('peek');if(off&&e.detail>0){rail.classList.add('shut');rtog.blur()}});
 rail.addEventListener('mouseleave',function(){rail.classList.remove('shut')});railState();
+var rpeek=$('.rpeek');
+rpeek.addEventListener('click',function(e){e.stopPropagation();rail.classList.remove('shut');var on=rail.classList.toggle('peek');
+  rpeek.setAttribute('aria-label',on?'Hide the navigation':'Show the navigation');if(!on){rail.classList.add('shut');rpeek.blur()}});
+var scrollT;addEventListener('scroll',function(){root.classList.add('scrolling');clearTimeout(scrollT);scrollT=setTimeout(function(){root.classList.remove('scrolling')},650)},{passive:true});
+document.addEventListener('click',function(e){if(rail.classList.contains('peek')&&(!rail.contains(e.target)||e.target.closest('a.n'))){rail.classList.remove('peek');rpeek.setAttribute('aria-label','Show the navigation')}});
 
 /* toast */
 var toastEl=$('#toast'),toastT;
@@ -786,7 +801,7 @@ def page():
 {sprite()}
 <a class="skip" href="#work">Skip to projects</a>
 <aside class="rail" aria-label="Sections"><a class="logo" href="#top" aria-label="Back to top">{cookie("spin")}<b>L</b></a>
-{"".join(f'<a class="n" href="{h}"><span>{ic(icn)}</span>{l}</a>' for icn, l, h in nav)}{RAILTOG}{TOGGLE}</aside>
+{"".join(f'<a class="n" href="{h}"><span>{ic(icn)}</span>{l}</a>' for icn, l, h in nav)}{RAILTOG}{TOGGLE}{RAILPEEK}</aside>
 <main id="top">
 <div class="t t-intro">{spark("k1")}{spark("k2")}<span class="place">{ic("pin")}{PLACE}</span><h1>Raisul Islam<br>Likhon</h1>
 <p class="sub">{E(TAGLINE)}</p>
