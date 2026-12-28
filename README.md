@@ -14,7 +14,7 @@ Drop it on any static host and it works.
 - **Sections:** intro tiles, projects (two featured cards and a filterable grid, each with a case study),
   about, toolkit, services, process and contact.
 - **Navigation:** a side rail on wide screens that becomes a bottom bar on phones.
-- **Themes:** light and dark. It follows the device, and the sun/moon button overrides it.
+- **Themes:** light and dark. It follows the device, and the sun/moon button overrides it. On phones the button sits on the name card and fades out on scroll.
 - **Contact form:** posts to `formsubmit.co`. The first message sent through the live site triggers a
   one-time activation email to the address in `EMAIL`.
 

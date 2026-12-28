@@ -471,7 +471,7 @@ input,textarea{font:inherit;color:inherit}
 .rail a.n{display:flex;flex-direction:column;align-items:center;gap:4px;width:80px;padding:6px 0;font-size:.76rem;font-weight:600;color:var(--muted)}
 .rail a.n span{display:grid;place-items:center;width:58px;height:34px;border-radius:999px;transition:background .25s,width .25s}
 .rail a.n:hover span,.rail a.n.on span{background:var(--pc);color:var(--on-pc);width:64px}.rail a.n.on{color:var(--on)}
-.rail .i{width:22px;height:22px}.rail .tgl{margin-top:8px}
+.rail .i{width:22px;height:22px}.rail .tgl{margin-top:8px}.tgl.ph-only{display:none}
 /* hide the rail; while hidden it slides back out when the pointer reaches the left edge */
 .rtog{margin-top:auto;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--muted);transition:background .25s,color .25s}
 .rtog:hover{background:var(--pc);color:var(--on-pc)}.rtog .show{display:none}
@@ -652,10 +652,15 @@ dialog[open]{animation:rise .35s cubic-bezier(.2,.9,.3,1.15)}
 .fcard:first-child,.fcard:last-child,.t-about,.t-rules,.t-contact,.t-form{grid-column:1/-1}.pcard,.svc,.svc:nth-child(n+4),.step{grid-column:span 6}}
 @media (max-width:700px){body{padding-left:0;padding-bottom:84px}.skip{left:12px}
 .rail{inset:auto 0 0 0;width:auto;height:76px;flex-direction:row;justify-content:space-around;padding:6px 4px;box-shadow:0 -1px 0 var(--outline)}
-.logo,.rtog{display:none}.rail .tgl{margin:0;width:44px;height:44px;align-self:center}.rail a.n{width:58px}.rail a.n span{width:50px}.rail a.n:hover span,.rail a.n.on span{width:54px}
+.logo,.rtog,.rail .tgl{display:none}.rail a.n{width:58px}.rail a.n span{width:50px}.rail a.n:hover span,.rail a.n.on span{width:54px}
 main{width:calc(100% - 24px);gap:12px}.t{border-radius:28px;padding:22px}.t-intro{min-height:0}
 .pcard,.svc,.svc:nth-child(n+4),.step,.t-avail,.t-loc{grid-column:1/-1}.stat{min-height:130px}.t-kit{grid-template-columns:1fr}.two{grid-template-columns:1fr}
-.m-head{padding:22px 70px 20px 20px}.m-icon,.m-icon .badge{width:56px;height:56px}.m-body{padding:20px}dialog{border-radius:28px}.toast{bottom:92px}}
+.m-head{padding:22px 70px 20px 20px}.m-icon,.m-icon .badge{width:56px;height:56px}.m-body{padding:20px}dialog{border-radius:28px}.toast{bottom:92px}
+/* phones: the theme button sits on the name card and fades out when the card starts to leave */
+.tgl.ph-only{display:grid;position:fixed;top:32px;right:28px;z-index:19;width:46px;height:46px;background:var(--rose-bg);color:var(--on);transition:transform .3s,opacity .32s cubic-bezier(.2,0,0,1),scale .32s cubic-bezier(.2,0,0,1),visibility 0s}
+.tgl.ph-only.away{opacity:0;scale:.8;visibility:hidden;pointer-events:none;transition:transform .3s,opacity .26s ease-out,scale .26s ease-out,visibility 0s .26s}
+.spark.k1,.spark.k2{translate:0 56px}}
+@media (max-width:700px) and (prefers-reduced-motion:reduce){.tgl.ph-only.away{scale:1}}
 """
 
 JS = """
@@ -695,6 +700,10 @@ function toast(m){toastEl.textContent=m;toastEl.classList.add('show');clearTimeo
 /* reveal on scroll */
 if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{rootMargin:'0px 0px -6% 0px'});
   $$('.rv').forEach(function(el){io.observe(el)})}else{$$('.rv').forEach(function(el){el.classList.add('in')})}
+
+/* phones: fade the theme button out once the name card starts to leave */
+var ptgl=$('.tgl.ph-only');function themeFade(){ptgl.classList.toggle('away',scrollY>36)}
+addEventListener('scroll',themeFade,{passive:true});themeFade();
 
 /* the rail shows which section is on screen */
 var navs=$$('.rail a.n'),marks=navs.map(function(a){return $(a.getAttribute('href'))}),tick=false;
@@ -829,6 +838,7 @@ def page():
 <a class="skip" href="#work">Skip to projects</a>
 <aside class="rail" aria-label="Sections"><a class="logo" href="#top" aria-label="Likhon: back to top"><svg class="cookie" viewBox="-45 -45 90 90" aria-hidden="true"><g class="fr-gold"><use href="#frp" transform="scale(1.1)"/></g><use class="fr-main" href="#frp"/></svg><span class="sig"></span></a>
 {"".join(f'<a class="n" href="{h}"><span>{ic(icn)}</span>{l}</a>' for icn, l, h in nav)}{RAILTOG}{TOGGLE}{RAILPEEK}</aside>
+{TOGGLE.replace('class="tgl"', 'class="tgl ph-only"')}
 <main id="top">
 <div class="t t-intro">{spark("k1")}{spark("k2")}<span class="place">{ic("pin")}{PLACE}</span><h1>Raisul Islam<br>Likhon</h1>
 <p class="sub">{E(TAGLINE)}</p>
